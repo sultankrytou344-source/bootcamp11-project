@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ru">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GameStore Pro - Донат в играх</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        .glow-effect {
+            box-shadow: 0 0 20px rgba(139, 69, 19, 0.3);
+            transition: all 0.3s ease;
+        }
+        .glow-effect:hover {
+            box-shadow: 0 0 30px rgba(139, 69, 19, 0.5);
+            transform: translateY(-2px);
+        }
+        .coin-animation {
+            animation: coinSpin 2s linear infinite;
+        }
+        @keyframes coinSpin {
+            0% { transform: rotateY(0deg); }
+            100% { transform: rotateY(360deg); }
+        }
+        .purchase-success {
+            animation: successPulse 0.6s ease-out;
+        }
+        @keyframes successPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease-out;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 min-h-full text-white"><!-- Header -->
+  <header class="bg-black bg-opacity-50 backdrop-blur-sm border-b border-purple-500">
+   <div class="container mx-auto px-4 py-4">
+    <div class="flex justify-between items-center">
+     <div class="flex items-center space-x-4">
+      <div class="text-3xl font-bold bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent" id="store-title">
+       GameStore Pro
+      </div>
+      <div class="text-sm text-purple-300" id="welcome-text">
+       🎮 Улучши свою игру!
+      </div>
+     </div>
+     <div class="flex items-center space-x-4">
+      <div class="flex items-center space-x-2 bg-yellow-600 px-4 py-2 rounded-full"><span class="text-2xl coin-animation">🪙</span> <span id="balance" class="font-bold">1000</span>
+      </div><button onclick="openHistory()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition-colors"> 📋 История </button>
+     </div>
+    </div>
+   </div>
+  </header><!-- Hero Section -->
+  <section class="py-12 text-center">
+   <div class="container mx-auto px-4">
+    <h1 class="text-5xl font-bold mb-4 bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-transparent">Магазин игровых предметов</h1>
+    <p class="text-xl text-purple-200 mb-8">Получи преимущество в игре с эксклюзивными предметами!</p>
+   </div>
+  </section><!-- Categories -->
+  <section class="py-6">
+   <div class="container mx-auto px-4">
+    <div class="flex justify-center space-x-4 mb-8 flex-wrap gap-2"><button onclick="filterCategory('all')" class="category-btn active bg-purple-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-purple-700 transition-colors"> Все предметы </button> <button onclick="filterCategory('weapons')" class="category-btn bg-gray-700 text-gray-300 px-6 py-2 rounded-full font-semibold hover:bg-gray-600 transition-colors"> ⚔️ Оружие </button> <button onclick="filterCategory('skins')" class="category-btn bg-gray-700 text-gray-300 px-6 py-2 rounded-full font-semibold hover:bg-gray-600 transition-colors"> 🎨 Скины </button> <button onclick="filterCategory('boosts')" class="category-btn bg-gray-700 text-gray-300 px-6 py-2 rounded-full font-semibold hover:bg-gray-600 transition-colors"> ⚡ Усиления </button>
+    </div>
+   </div>
+  </section><!-- Store Items -->
+  <section class="py-8">
+   <div class="container mx-auto px-4">
+    <div id="items-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"><!-- Items will be populated by JavaScript -->
+    </div>
+   </div>
+  </section><!-- Purchase History Modal -->
+  <div id="history-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden">
+   <div class="flex items-center justify-center min-h-full p-4">
+    <div class="bg-gray-900 rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto border border-purple-500">
+     <div class="p-6">
+      <div class="flex justify-between items-center mb-4">
+       <h3 class="text-2xl font-bold text-purple-300">История покупок</h3><button onclick="closeHistory()" class="text-gray-400 hover:text-white text-2xl">×</button>
+      </div>
+      <div id="history-items" class="space-y-3"><!-- History items will be populated here -->
+      </div>
+     </div>
+    </div>
+   </div>
+  </div><!-- Footer -->
+  <footer class="bg-black bg-opacity-50 py-8 mt-12 border-t border-purple-500">
+   <div class="container mx-auto px-4 text-center">
+    <div class="mb-4">
+     <h3 class="text-2xl font-bold mb-2 text-purple-300">GameStore Pro</h3>
+     <p id="support-text" class="text-purple-200">🎧 Поддержка 24/7</p>
+    </div>
+    <div class="text-sm text-gray-400">
+     © 2024 GameStore Pro. Все предметы виртуальные.
+    </div>
+   </div>
+  </footer>
+  <script>
+        // Store items data
+        const storeItems = [
+            { id: 'legendary-sword', name: 'Легендарный меч', price: 250, category: 'weapons', icon: '⚔️', rarity: 'legendary', description: 'Мощное оружие с +50 к атаке' },
+            { id: 'dragon-blade', name: 'Клинок дракона', price: 400, category: 'weapons', icon: '🗡️', rarity: 'epic', description: 'Огненный урон +30' },
+            { id: 'golden-skin', name: 'Золотой скин', price: 150, category: 'skins', icon: '✨', rarity: 'rare', description: 'Эксклюзивный золотой вид' },
+            { id: 'neon-skin', name: 'Неоновый скин', price: 200, category: 'skins', icon: '🌈', rarity: 'epic', description: 'Светящийся неоновый эффект' },
+            { id: 'speed-boost', name: 'Ускорение', price: 50, category: 'boosts', icon: '💨', rarity: 'common', description: 'Скорость +25% на 1 час' },
+            { id: 'double-xp', name: 'Двойной опыт', price: 100, category: 'boosts', icon: '⭐', rarity: 'rare', description: 'Опыт x2 на 2 часа' },
+            { id: 'magic-staff', name: 'Магический посох', price: 300, category: 'weapons', icon: '🪄', rarity: 'epic', description: 'Магический урон +40' },
+            { id: 'crystal-armor', name: 'Кристальная броня', price: 350, category: 'skins', icon: '💎', rarity: 'legendary', description: 'Защита +60, магический вид' },
+            { id: 'luck-potion', name: 'Зелье удачи', price: 75, category: 'boosts', icon: '🍀', rarity: 'common', description: 'Шанс редкого лута +15%' }
+        ];
+
+        let currentFilter = 'all';
+        let balance = 1000;
+        let purchaseHistory = [];
+
+        // Data SDK setup
+        const dataHandler = {
+            onDataChanged(data) {
+                purchaseHistory = data || [];
+                updateHistoryUI();
+            }
+        };
+
+        // Element SDK setup
+        const defaultConfig = {
+            store_title: "GameStore Pro",
+            welcome_text: "🎮 Улучши свою игру!",
+            support_text: "🎧 Поддержка 24/7",
+            primary_color: "#8b5cf6",
+            secondary_color: "#f59e0b",
+            accent_color: "#ec4899",
+            background_color: "#1e1b4b",
+            font_family: "system-ui"
+        };
+
+        async function render(config) {
+            const storeTitle = config.store_title || defaultConfig.store_title;
+            const welcomeText = config.welcome_text || defaultConfig.welcome_text;
+            const supportText = config.support_text || defaultConfig.support_text;
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+            const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+            const accentColor = config.accent_color || defaultConfig.accent_color;
+            const backgroundColor = config.background_color || defaultConfig.background_color;
+            const fontFamily = config.font_family || defaultConfig.font_family;
+
+            document.getElementById('store-title').textContent = storeTitle;
+            document.getElementById('welcome-text').textContent = welcomeText;
+            document.getElementById('support-text').textContent = supportText;
+
+            // Apply colors and font
+            document.body.style.fontFamily = `${fontFamily}, system-ui, sans-serif`;
+            
+            // Update primary color elements
+            const primaryElements = document.querySelectorAll('.bg-purple-600, .border-purple-500, .text-purple-300');
+            primaryElements.forEach(el => {
+                if (el.classList.contains('bg-purple-600')) {
+                    el.style.backgroundColor = primaryColor;
+                }
+                if (el.classList.contains('border-purple-500')) {
+                    el.style.borderColor = primaryColor;
+                }
+                if (el.classList.contains('text-purple-300')) {
+                    el.style.color = primaryColor;
+                }
+            });
+
+            // Update secondary color elements
+            const secondaryElements = document.querySelectorAll('.bg-yellow-600');
+            secondaryElements.forEach(el => {
+                el.style.backgroundColor = secondaryColor;
+            });
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [
+                    {
+                        get: () => config.primary_color || defaultConfig.primary_color,
+                        set: (value) => {
+                            config.primary_color = value;
+                            if (window.elementSdk) window.elementSdk.setConfig({ primary_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.secondary_color || defaultConfig.secondary_color,
+                        set: (value) => {
+                            config.secondary_color = value;
+                            if (window.elementSdk) window.elementSdk.setConfig({ secondary_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.accent_color || defaultConfig.accent_color,
+                        set: (value) => {
+                            config.accent_color = value;
+                            if (window.elementSdk) window.elementSdk.setConfig({ accent_color: value });
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: {
+                    get: () => config.font_family || defaultConfig.font_family,
+                    set: (value) => {
+                        config.font_family = value;
+                        if (window.elementSdk) window.elementSdk.setConfig({ font_family: value });
+                    }
+                },
+                fontSizeable: undefined
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["store_title", config.store_title || defaultConfig.store_title],
+                ["welcome_text", config.welcome_text || defaultConfig.welcome_text],
+                ["support_text", config.support_text || defaultConfig.support_text]
+            ]);
+        }
+
+        // Initialize SDKs
+        async function initializeApp() {
+            try {
+                if (window.dataSdk) {
+                    const initResult = await window.dataSdk.init(dataHandler);
+                    if (!initResult.isOk) {
+                        console.error("Failed to initialize data SDK");
+                    }
+                }
+
+                if (window.elementSdk) {
+                    await window.elementSdk.init({
+                        defaultConfig,
+                        render,
+                        mapToCapabilities,
+                        mapToEditPanelValues
+                    });
+                }
+
+                renderItems();
+                updateBalance();
+            } catch (error) {
+                console.error("Initialization error:", error);
+                renderItems();
+                updateBalance();
+            }
+        }
+
+        function getRarityColor(rarity) {
+            switch(rarity) {
+                case 'legendary': return 'from-yellow-400 to-orange-500';
+                case 'epic': return 'from-purple-400 to-pink-500';
+                case 'rare': return 'from-blue-400 to-cyan-500';
+                default: return 'from-gray-400 to-gray-600';
+            }
+        }
+
+        function renderItems() {
+            const itemsGrid = document.getElementById('items-grid');
+            itemsGrid.innerHTML = '';
+
+            const filteredItems = currentFilter === 'all' 
+                ? storeItems 
+                : storeItems.filter(item => item.category === currentFilter);
+
+            filteredItems.forEach(item => {
+                const itemCard = document.createElement('div');
+                itemCard.className = `glow-effect bg-gray-800 bg-opacity-80 rounded-lg border border-gray-700 overflow-hidden`;
+                itemCard.innerHTML = `
+                    <div class="p-6">
+                        <div class="text-center mb-4">
+                            <div class="text-6xl mb-2">${item.icon}</div>
+                            <div class="w-full h-1 bg-gradient-to-r ${getRarityColor(item.rarity)} rounded-full mb-2"></div>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2 text-center">${item.name}</h3>
+                        <p class="text-gray-300 text-sm mb-4 text-center">${item.description}</p>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center space-x-1">
+                                <span class="text-2xl">🪙</span>
+                                <span class="text-xl font-bold text-yellow-400">${item.price}</span>
+                            </div>
+                            <button onclick="purchaseItem('${item.id}')" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-green-600 hover:to-emerald-700 transition-all transform hover:scale-105">
+                                Купить
+                            </button>
+                        </div>
+                    </div>
+                `;
+                itemsGrid.appendChild(itemCard);
+            });
+        }
+
+        function filterCategory(category) {
+            currentFilter = category;
+            
+            // Update active button
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-purple-600', 'text-white');
+                btn.classList.add('bg-gray-700', 'text-gray-300');
+            });
+            
+            event.target.classList.add('active', 'bg-purple-600', 'text-white');
+            event.target.classList.remove('bg-gray-700', 'text-gray-300');
+            
+            renderItems();
+        }
+
+        async function purchaseItem(itemId) {
+            if (purchaseHistory.length >= 999) {
+                showNotification("Достигнут максимальный лимит покупок (999 шт.)", "error");
+                return;
+            }
+
+            const item = storeItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (balance < item.price) {
+                showNotification("Недостаточно монет для покупки!", "error");
+                return;
+            }
+
+            // Deduct balance
+            balance -= item.price;
+            updateBalance();
+
+            // Add to purchase history
+            const purchase = {
+                id: `purchase_${Date.now()}`,
+                item_name: item.name,
+                price: item.price,
+                category: item.category,
+                purchased_at: new Date().toISOString()
+            };
+
+            if (window.dataSdk) {
+                const createResult = await window.dataSdk.create(purchase);
+                if (!createResult.isOk) {
+                    showNotification("Ошибка при сохранении покупки", "error");
+                    balance += item.price; // Refund on error
+                    updateBalance();
+                    return;
+                }
+            } else {
+                purchaseHistory.push(purchase);
+                updateHistoryUI();
+            }
+
+            showNotification(`${item.name} успешно куплен! ${item.icon}`, "success");
+            
+            // Add visual effect to purchased item
+            const purchasedCard = event.target.closest('.glow-effect');
+            if (purchasedCard) {
+                purchasedCard.classList.add('purchase-success');
+                setTimeout(() => {
+                    purchasedCard.classList.remove('purchase-success');
+                }, 600);
+            }
+        }
+
+        function updateBalance() {
+            document.getElementById('balance').textContent = balance;
+        }
+
+        function updateHistoryUI() {
+            const historyItems = document.getElementById('history-items');
+            historyItems.innerHTML = '';
+
+            if (purchaseHistory.length === 0) {
+                historyItems.innerHTML = '<p class="text-gray-400 text-center py-4">История покупок пуста</p>';
+                return;
+            }
+
+            // Sort by purchase date (newest first)
+            const sortedHistory = [...purchaseHistory].sort((a, b) => 
+                new Date(b.purchased_at) - new Date(a.purchased_at)
+            );
+
+            sortedHistory.forEach(purchase => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'flex justify-between items-center p-3 bg-gray-800 rounded-lg border border-gray-700';
+                
+                const purchaseDate = new Date(purchase.purchased_at).toLocaleString('ru-RU');
+                const categoryIcon = getCategoryIcon(purchase.category);
+                
+                historyItem.innerHTML = `
+                    <div>
+                        <h4 class="font-semibold text-white">${categoryIcon} ${purchase.item_name}</h4>
+                        <p class="text-sm text-gray-400">${purchaseDate}</p>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <span class="text-lg">🪙</span>
+                        <span class="font-bold text-yellow-400">${purchase.price}</span>
+                    </div>
+                `;
+                historyItems.appendChild(historyItem);
+            });
+        }
+
+        function getCategoryIcon(category) {
+            switch(category) {
+                case 'weapons': return '⚔️';
+                case 'skins': return '🎨';
+                case 'boosts': return '⚡';
+                default: return '🎮';
+            }
+        }
+
+        function openHistory() {
+            document.getElementById('history-modal').classList.remove('hidden');
+        }
+
+        function closeHistory() {
+            document.getElementById('history-modal').classList.add('hidden');
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification px-6 py-3 rounded-lg text-white font-semibold ${
+                type === 'success' ? 'bg-green-600' : 'bg-red-600'
+            }`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Initialize app when page loads
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99158132016e4637',t:'MTc2MDkzMTc0MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
